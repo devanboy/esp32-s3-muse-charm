@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# muse-pin-watch：監聽 Pin mailbox 序號（舊版，現行停用）
+# Pin 已改走瀏覽器直連，本 hook 保留作歷史參考，不要與直連同時啟用（會雙送）。
+# 只有在沒有直連、必須走 mailbox 的復現環境才啟用；啟用前把 <RELAY_HOST> 換成本機位址，
+# 不要把真實主機名 commit 進 repo。Worker 指令見 muse/prompts/hook-worker-prompt-legacy.md。
+set -euo pipefail
+source "$HATCH_HOOK_RUNTIME"
+STATE="$HOME/hooks/state/muse-pin-seq.txt"
+mkdir -p "$(dirname "$STATE")"
+resp=$(curl --fail --silent --show-error --max-time 10 "https://<RELAY_HOST>/pin/v1/hook-state?kind=pin") || { log "fetch_failed" '{}'; silent "hook-state fetch failed" '{}'; exit 0; }
+seq=$(printf '%s' "$resp" | jq -r '.seq // empty')
+if [ -z "$seq" ]; then silent "no seq in response" '{}'; exit 0; fi
+last=0; [ -f "$STATE" ] && last=$(cat "$STATE" || echo 0)
+if [ "$seq" -gt "$last" ]; then
+  printf '%s' "$seq" > "$STATE"
+  wake "new muse-pin message" "{\"seq\": $seq, \"prev\": $last}"
+else
+  silent "no new pin message" "{\"seq\": $seq}"
+fi

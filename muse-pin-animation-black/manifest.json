@@ -1,0 +1,42 @@
+{
+  "waking": {
+    "frames": 60,
+    "fps": 12,
+    "width": 240,
+    "height": 240,
+    "background": "native black (darkmode original)",
+    "bytes": 522378
+  },
+  "idle": {
+    "frames": 60,
+    "fps": 12,
+    "width": 240,
+    "height": 240,
+    "background": "native black (darkmode original)",
+    "bytes": 576108
+  },
+  "working": {
+    "frames": 60,
+    "fps": 12,
+    "width": 240,
+    "height": 240,
+    "background": "native black (darkmode original)",
+    "bytes": 570074
+  },
+  "making": {
+    "frames": 60,
+    "fps": 12,
+    "width": 240,
+    "height": 240,
+    "background": "native black (darkmode original)",
+    "bytes": 600032
+  },
+  "celebrate": {
+    "frames": 60,
+    "fps": 12,
+    "width": 240,
+    "height": 240,
+    "background": "native black (darkmode original)",
+    "bytes": 656927
+  }
+}

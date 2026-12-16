@@ -1,0 +1,6 @@
+# Copy this file to device_token.txt (same directory) and replace with your own token.
+# Or leave device_token.txt absent — relay.py generates a "pin-..." token on first start.
+#
+# NEVER commit device_token.txt (it is in .gitignore).
+# The firmware side uses the same value in firmware/secrets.h -> DEVICE_TOKEN_LOCAL_ONLY.
+pin-your-device-token-here

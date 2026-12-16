@@ -1,0 +1,36 @@
+# Local secrets (NEVER commit!)
+firmware/secrets.h
+device_token.txt
+relay/device_token.txt
+*.key
+*.pem.local
+.env
+.env.*
+
+# Relay runtime artifacts (DB, logs, audio/TTS caches)
+relay/relay.db
+relay/relay.log
+relay/relay_boot.log
+relay/audio/
+relay/tts/
+__pycache__/
+*.pyc
+
+# Build artifacts & staged SD assets
+build/
+sd_card_ready/
+*.bin
+*.elf
+*.map
+.pio/
+
+# Legacy white-bg assets, large master video files, & local prompt drafts
+muse-pin-animation/
+muse-pin-animation-black/original-black/
+Muse-Pin-架構與Antigravity-Prompt.md
+
+# OS / Python junk
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# muse-home-watch：監聽 Hermes mailbox 序號（現行啟用）
+# 每 5 秒由 hook runtime 執行；序號有增加才喚醒 worker，否則安靜。
+# 安裝前把 <RELAY_HOST> 換成本機 Relay 位址；不要把真實主機名 commit 進 repo。
+set -euo pipefail
+source "$HATCH_HOOK_RUNTIME"
+STATE="$HOME/hooks/state/muse-home-seq.txt"
+mkdir -p "$(dirname "$STATE")"
+resp=$(curl --fail --silent --show-error --max-time 10 "https://<RELAY_HOST>/pin/v1/hook-state?kind=home") || { log "fetch_failed" '{}'; silent "hook-state fetch failed" '{}'; exit 0; }
+seq=$(printf '%s' "$resp" | jq -r '.seq // empty')
+if [ -z "$seq" ]; then silent "no seq in response" '{}'; exit 0; fi
+last=0; [ -f "$STATE" ] && last=$(cat "$STATE" || echo 0)
+if [ "$seq" -gt "$last" ]; then
+  printf '%s' "$seq" > "$STATE"
+  wake "new hermes home message" "{\"seq\": $seq, \"prev\": $last}"
+else
+  silent "no new home message" "{\"seq\": $seq}"
+fi
