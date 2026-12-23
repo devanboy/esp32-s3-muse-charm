@@ -29,13 +29,13 @@ flowchart LR
 
 | Part | Title | Owner | Status | Document |
 | :--- | :--- | :--- | :--- | :--- |
-| **Part 1** | **ESP32-S3 程式編寫、硬體驅動與燒錄** (Firmware & Flashing) | Laptop Antigravity | **Done (v2.2.0)** | [docs/01-firmware-and-flashing.md](docs/01-firmware-and-flashing.md) |
+| **Part 1** | **ESP32-S3 程式編寫、硬體驅動與燒錄** (Firmware & Flashing) | Laptop Antigravity | **Done (v2.2.1)** | [docs/01-firmware-and-flashing.md](docs/01-firmware-and-flashing.md) |
 | **Part 2** | **家機通道轉傳、Whisper STT 與 TTS MP3** (Relay & Tunnel) | Home PC Hermes Agent | **Done (relay v1.2.1)** | [docs/02-relay-and-tunnel.md](docs/02-relay-and-tunnel.md) |
 | **Part 3** | **Muse.ai 直連整合與人格回覆** (Muse.ai Integration) | Muse.ai | **Done** | [docs/03-muse-ai-integration.md](docs/03-muse-ai-integration.md) |
 
 ---
 
-## Highlights (Firmware v2.2.0)
+## Highlights (Firmware v2.2.1)
 - **Native Dark-Mode Muse Charm UI**:
   - Full-screen `240×284` idle fox animation (12fps preloaded into PSRAM, SD unmounted after boot for low power).
   - Luminous glowing white **Microsoft JhengHei Bold (`msjhbd.ttc`, 16,712 TC glyphs)** status overlays with zero bottom bar.

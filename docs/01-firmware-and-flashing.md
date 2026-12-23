@@ -1,6 +1,6 @@
-# Part 1：ESP32-S3 程式編寫、硬體驅動與燒錄完整手冊（v2.2.0）
+# Part 1：ESP32-S3 程式編寫、硬體驅動與燒錄完整手冊（v2.2.1）
 
-本文件完整記錄 **Muse Charm / Muse Pin（v2.2.0）** 在 **Waveshare ESP32-S3-Touch-LCD-1.83** 上的硬體腳位、韌體架構、關鍵硬體除錯紀錄（踩坑避雷清單）、以及從零重現編譯與燒錄的標準步驟。
+本文件完整記錄 **Muse Charm / Muse Pin（v2.2.1）** 在 **Waveshare ESP32-S3-Touch-LCD-1.83** 上的硬體腳位、韌體架構、關鍵硬體除錯紀錄（踩坑避雷清單）、以及從零重現編譯與燒錄的標準步驟。
 
 ---
 
@@ -106,8 +106,8 @@ powershell -ExecutionPolicy Bypass -File tools/build_and_flash.ps1
 esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi,FlashMode=qio,CPUFreq=240
 ```
 
-### 4.5 實測數據（v2.2.0）
-- **Flash / RAM**：`1,424,945 bytes`（45% App Flash），`72,252 bytes`（22% DRAM）
+### 4.5 實測數據（v2.2.1）
+- **Flash / RAM**：`1,425,013 bytes`（45% App Flash），`72,252 bytes`（22% DRAM）
 - **開機首幀**：`~870–920 ms`（Flash 立即顯示，不阻塞）
 - **SD 預載完成**：`~6.1s`（5 組動畫 300 幀 + 1.24 MB 字庫進 PSRAM 後卸載 SD，剩餘 **`2,100 KB` PSRAM**）
 - **待機功耗**：AXP2101 全域硬體斷電 **~20 µA**（短按 PWR 鍵立即熄屏斷電／短按 PWR 鍵喚醒）

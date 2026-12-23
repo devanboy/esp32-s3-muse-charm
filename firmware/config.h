@@ -6,7 +6,7 @@
 // (Personal RELAY_BASE_URL / RELAY_HOST / WIFI_SSID_KEYWORD are set in secrets.h)
 // ============================================================================
 
-#define MUSE_FW_VERSION             "2.2.0"
+#define MUSE_FW_VERSION             "2.2.1"
 #define MUSE_DEVICE_ID              "muse-pin-01"
 
 // Relay HTTPS Base URL (Tailscale Funnel -> Home PC 127.0.0.1:8788)

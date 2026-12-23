@@ -648,10 +648,10 @@ void loop() {
         s_lastActivityMs = now;
     }
 
-    // Short press on PWR button -> immediate AUTO_SLEEP
+    // Short press on PWR button -> immediate screen-off & hardware power-off (like a phone power key)
     if (pwrShort && s_state != PinState::AUTO_SLEEP) {
-        Serial.println("[PWR] PWR short press -> AUTO_SLEEP");
-        enterState(PinState::AUTO_SLEEP);
+        Serial.println("[PWR] PWR short press -> immediate power-off");
+        enterDeepSleepNow(AUTO_SLEEP_USE_AXP_POWEROFF != 0);
     }
 
     switch (s_state) {
@@ -663,7 +663,7 @@ void loop() {
                 displayUi.renderAnimFrame(f.data, f.len, lbl, getWifiDot(), s_batPct, s_batCharging);
             }
             // Wait smoothly until SD preload completes + wake animation plays (max 8.5s ceiling)
-            uint32_t wakeElapsed = now - s_stateEnterMs;
+            uint32_t wakeElapsed = millis() - s_stateEnterMs;
             if ((s_sdPreloadDone && (wakeElapsed >= 4500 || animPlayer.isFinished())) || wakeElapsed >= 8500) {
                 enterState(PinState::IDLE);
             }
@@ -712,9 +712,9 @@ void loop() {
                 break;
             }
 
-            // Auto sleep: 55s on battery; extended 5min while USB VBUS or USB-JTAG connected
+            // Auto sleep: 2 minutes on battery; extended 5min while USB VBUS or USB-JTAG connected
             uint32_t idleLimit = (pmic.isVbusPresent() || usb_serial_jtag_is_connected()) ? 300000UL : (uint32_t)AUTO_SLEEP_IDLE_MS;
-            if (now - s_lastActivityMs >= idleLimit) {
+            if (millis() - s_lastActivityMs >= idleLimit) {
                 Serial.println("[IDLE] Idle timeout -> AUTO_SLEEP");
                 enterState(PinState::AUTO_SLEEP);
             }
@@ -738,7 +738,7 @@ void loop() {
             }
 
             // 650ms entry guard prevents touch-release bounce from immediately stopping recording
-            bool userStop = (now - s_stateEnterMs >= 650) &&
+            bool userStop = (millis() - s_stateEnterMs >= 650) &&
                             (tev.type == TouchEventType::TAP || bootClicked);
             if (!stillRec || autoStopped || userStop) {
                 finishRecordingAndUpload();
@@ -804,7 +804,7 @@ void loop() {
             }
 
             // Spec: alternate working <-> making every 20s so UI never looks frozen
-            uint32_t waitMs = now - s_stateEnterMs;
+            uint32_t waitMs = millis() - s_stateEnterMs;
             bool useMaking = ((waitMs / THINKING_ALT_INTERVAL_MS) % 2) == 1;
             animPlayer.setAnimation(useMaking ? AnimId::MAKING : AnimId::WORKING, true);
 
@@ -830,7 +830,7 @@ void loop() {
                 displayUi.renderAnimFrame(f.data, f.len, "回覆完成！",
                                           getWifiDot(), s_batPct, s_batCharging);
             }
-            if ((now - s_stateEnterMs >= CELEBRATE_ANIM_DURATION_MS) ||
+            if ((millis() - s_stateEnterMs >= CELEBRATE_ANIM_DURATION_MS) ||
                 tev.type == TouchEventType::TAP || bootClicked) {
                 enterState(PinState::SHOW_REPLY_TEXT);
             }
@@ -888,10 +888,11 @@ void loop() {
                 } else {
                     // Finished reading all pages -> stop any playing voice & return to IDLE
                     enterState(PinState::IDLE);
+                    break;
                 }
             }
 
-            if (now - s_lastActivityMs >= AUTO_SLEEP_REPLY_MS) {
+            if (millis() - s_lastActivityMs >= AUTO_SLEEP_REPLY_MS) {
                 enterState(PinState::AUTO_SLEEP);
             }
             break;
@@ -923,7 +924,7 @@ void loop() {
                 }
             } else if (doBack) {
                 enterState(PinState::IDLE);
-            } else if (now - s_lastActivityMs >= AUTO_SLEEP_IDLE_MS) {
+            } else if (millis() - s_lastActivityMs >= AUTO_SLEEP_IDLE_MS) {
                 enterState(PinState::AUTO_SLEEP);
             }
             break;
@@ -937,7 +938,7 @@ void loop() {
                 displayUi.renderAnimFrame(f.data, f.len, "休眠中…",
                                           getWifiDot(), s_batPct, s_batCharging);
             }
-            if (now - s_stateEnterMs >= SLEEP_PRE_IDLE_MS) {
+            if (millis() - s_stateEnterMs >= SLEEP_PRE_IDLE_MS) {
                 enterDeepSleepNow(AUTO_SLEEP_USE_AXP_POWEROFF != 0);
             }
             if (tev.type == TouchEventType::TAP || bootClicked) {
