@@ -1,6 +1,6 @@
-# Part 1：ESP32-S3 程式編寫、硬體驅動與燒錄完整手冊（v2.1.0）
+# Part 1：ESP32-S3 程式編寫、硬體驅動與燒錄完整手冊（v2.2.0）
 
-本文件完整記錄 **Muse Charm / Muse Pin（v2.1.0）** 在 **Waveshare ESP32-S3-Touch-LCD-1.83** 上的硬體腳位、韌體架構、關鍵硬體除錯紀錄（踩坑避雷清單）、以及從零重現編譯與燒錄的標準步驟。
+本文件完整記錄 **Muse Charm / Muse Pin（v2.2.0）** 在 **Waveshare ESP32-S3-Touch-LCD-1.83** 上的硬體腳位、韌體架構、關鍵硬體除錯紀錄（踩坑避雷清單）、以及從零重現編譯與燒錄的標準步驟。
 
 ---
 
@@ -15,7 +15,7 @@
 | **觸控** | CST816D (`0x15`) | `RST=39, INT=13` | 休眠時拉低 `TP_RST` 斷電省電；喚醒亮螢幕後再啟用 |
 | **音訊 I2S** | ES8311 (`0x18`) + ES7210 (`0x40`) | `MCLK=16, BCLK=9, WS=45, DOUT=8, DIN=10, PA_CTRL=46` | 全雙工 `I2S_NUM_0`；`PA_CTRL=HIGH` 開啟喇叭功放 |
 | **microSD** | SDMMC 1-bit | `CLK=2, CMD=1, D0=3`（SPI 備援 `CS=42`） | 必須格式化為 **FAT32**（64GB 卡用 GUIFormat / Rufus） |
-| **按鍵** | 實體按鍵 | `BOOT=0`（RTC GPIO 喚醒）, `PWR=41`（接 AXP2101 PWRON） | 待機關閉觸控喚醒，僅靠 BOOT / PWR 實體鍵喚醒 |
+| **按鍵** | 實體按鍵 | `BOOT=0`（備援深睡喚醒）, `PWR=41`（接 AXP2101 PWRON） | **短按 PWR 鍵立即熄屏斷電 / 短按 PWR 鍵喚醒**（`v2.2.0` 全硬體斷電待機 ~20 µA） |
 | **電源管理** | AXP2101 (`0x34`) | `DC1=3.3V`, **`ALDO1=3.3V`（麥克風供電！）** | 詳見下方踩坑紀錄 #4 |
 
 ---
@@ -34,7 +34,7 @@
 | `axp2101_pmic.{h,cpp}` | `XPowersLib` 封裝 + 開機 Page-0 恢復（`REG 0xFF=0x00`）+ 錄音前強制開啟 `ALDO1=3.3V` |
 | `display_ui.{h,cpp}` | 240×284 PSRAM RGB565 雙緩衝、原生黑底 Muse Charm UI、微軟正黑體 2-bit AA 渲染與外光暈、SDF 反鋸齒 iPhone 圓角電池圖示、Facebook 藍圓形翻頁（`▶▶`/`↩`）與靜音（`🔇`）按鈕 |
 | `anim_player.{h,cpp}` | 開機背景預載 5 組黑底動畫（共 300 幀，~3.2MB）與 16,712 字繁中字型（`tc18.mbf`）進 PSRAM，完成後立即卸載 SD 卡省電 |
-| `wifi_manager.{h,cpp}` | NVS 快取優先 + 模糊比對 `devan` 關鍵字自動連最強訊號 AP + `WIFI_POWER_15dBm` 防電池壓降 + NTP 校時 + `/healthz` TLS 驗活 |
+| `wifi_manager.{h,cpp}` | NVS 快取優先 + 模糊比對 `WIFI_SSID_KEYWORD` 自動連最強訊號 AP + `WIFI_POWER_15dBm` 防電池壓降 + NTP 校時 + `/healthz` TLS 驗活 |
 | `relay_client.{h,cpp}` | 原生 ESP-IDF `esp_http_client` 實作 `POST /pin/v1/utterances`（冪等 UUIDv4）、`GET /pin/v1/requests/{id}?wait=25`、以及 `GET /pin/v1/requests/{id}/tts.mp3`（遇 404 自動重試最多 3 次） |
 | `minimp3.h` | Public-domain 單標頭檔 MP3 解碼器（零外部相依，不與 ESP-IDF 5.x I2S 驅動衝突） |
 
@@ -61,6 +61,9 @@
 6. **`minimp3` 解碼第一幀造成 Stack Overflow 重啟**
    - **根因**：`mp3dec_decode_frame()` 在 stack 上配置 `mp3dec_scratch_t`（~16 KB）。
    - **解法**：`muse_tts` FreeRTOS 任務給予 **32 KB stack**（`32768`），並將 `mp3dec_t` 與 `pcm` 陣列配在 PSRAM。
+7. **純待機（黑屏不操作）不到一天就沒電（v2.2.0 已根治）**
+   - **根因**：`AUTO_SLEEP_USE_AXP_POWEROFF = 0` 時僅進入 ESP32 Deep Sleep，但 AXP2101 的 `DC1=3.3V` 與原廠 LDO 電源軌仍持續供電，導致 microSD 卡（10~25 mA）、ST7789 螢幕升壓電路、CST816D（深睡後 `TP_RST` 浮空）、QMI8658 IMU 與音訊晶片持續消耗 ~15–30 mA 暗電流。
+   - **解法**：預設啟用 `AUTO_SLEEP_USE_AXP_POWEROFF = 1`，閒置 2 分鐘或短按側邊 **PWR 鍵** 時直接執行 AXP2101 硬體斷電（`REG 0x10 |= 0x01`，含 Page-0 I2C 備援），將所有 3.3V 供電完全切斷至 `0V`（待機約 **~20 µA**，可撐數週；USB 充電不受影響）；備援深睡路徑亦同步補齊 ST7789 `SLPIN (0x10)`、QMI8658 休眠（`CTRL7=0x00`）與 `gpio_hold_en` 腳位鎖定。喚醒時短按 **PWR 鍵**（128ms）即可於 1 秒內開機。
 
 ---
 
@@ -103,9 +106,10 @@ powershell -ExecutionPolicy Bypass -File tools/build_and_flash.ps1
 esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi,FlashMode=qio,CPUFreq=240
 ```
 
-### 4.5 實測數據（v2.1.0）
-- **Flash / RAM**：`1,424,093 bytes`（45% App Flash），`72,236 bytes`（22% DRAM）
+### 4.5 實測數據（v2.2.0）
+- **Flash / RAM**：`1,424,945 bytes`（45% App Flash），`72,252 bytes`（22% DRAM）
 - **開機首幀**：`~870–920 ms`（Flash 立即顯示，不阻塞）
-- **SD 預載完成**：`~6.2s`（5 組動畫 300 幀 + 1.24 MB 字庫進 PSRAM 後卸載 SD，剩餘 **`2,087 KB` PSRAM**）
+- **SD 預載完成**：`~6.1s`（5 組動畫 300 幀 + 1.24 MB 字庫進 PSRAM 後卸載 SD，剩餘 **`2,100 KB` PSRAM**）
+- **待機功耗**：AXP2101 全域硬體斷電 **~20 µA**（短按 PWR 鍵立即熄屏斷電／短按 PWR 鍵喚醒）
 - **麥克風波形**：`MIC1 15,688/s`、`MIC2 15,720/s`，0% DMA 掉幀
 - **Serial 除錯指令**（115200 baud）：`?` 選單、`p` 電量狀態、`m` 麥克風 4 通道診斷、`b` 喇叭音效測試、`r` Relay `/healthz` 測試、`f` 記憶體狀態。

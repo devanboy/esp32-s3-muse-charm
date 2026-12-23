@@ -29,13 +29,13 @@ flowchart LR
 
 | Part | Title | Owner | Status | Document |
 | :--- | :--- | :--- | :--- | :--- |
-| **Part 1** | **ESP32-S3 程式編寫、硬體驅動與燒錄** (Firmware & Flashing) | Laptop Antigravity | **Done (v2.1.0)** | [docs/01-firmware-and-flashing.md](docs/01-firmware-and-flashing.md) |
+| **Part 1** | **ESP32-S3 程式編寫、硬體驅動與燒錄** (Firmware & Flashing) | Laptop Antigravity | **Done (v2.2.0)** | [docs/01-firmware-and-flashing.md](docs/01-firmware-and-flashing.md) |
 | **Part 2** | **家機通道轉傳、Whisper STT 與 TTS MP3** (Relay & Tunnel) | Home PC Hermes Agent | **Done (relay v1.2.1)** | [docs/02-relay-and-tunnel.md](docs/02-relay-and-tunnel.md) |
 | **Part 3** | **Muse.ai 直連整合與人格回覆** (Muse.ai Integration) | Muse.ai | **Done** | [docs/03-muse-ai-integration.md](docs/03-muse-ai-integration.md) |
 
 ---
 
-## Highlights (Firmware v2.1.0)
+## Highlights (Firmware v2.2.0)
 - **Native Dark-Mode Muse Charm UI**:
   - Full-screen `240×284` idle fox animation (12fps preloaded into PSRAM, SD unmounted after boot for low power).
   - Luminous glowing white **Microsoft JhengHei Bold (`msjhbd.ttc`, 16,712 TC glyphs)** status overlays with zero bottom bar.
@@ -44,9 +44,9 @@ flowchart LR
 - **Crystal-Clear Dual-Mic Recording & MP3 Voice Playback**:
   - Full-duplex I2S (`TX=STD 32-bit slot`, `RX=TDM 4×16-bit`, `BCLK=1.024 MHz`) driving ES8311 + ES7210 (`15,700+/s` transition density, 0% DMA drop via Core 0 FreeRTOS capture task).
   - Embedded public-domain `minimp3` decoder playing 16kHz mono 24kbps TTS MP3s in background with `<15ms` unconditional Mute stop.
-- **Battery & Power Management**:
+- **Battery & Ultra-Low-Power Standby (v2.2.0)**:
   - Staggered boot power sequencing (Chime → SD Preload → Wi-Fi @ 15 dBm) preventing battery brownout reboots.
-  - 2-minute idle auto-sleep (kept awake while speaking); CST816D touch disabled during sleep, wake via **BOOT / PWR** button only.
+  - **True AXP2101 Hardware Power-Off (`AUTO_SLEEP_USE_AXP_POWEROFF = 1`)**: cuts all 3.3V rails (microSD, LCD, touch, audio codecs, IMU) to `0V` on 2-minute idle timeout or short-pressing the **PWR** button (~20 µA standby → weeks of battery instead of <1 day). Short-press **PWR** (~0.2s) to cold-boot wake in <1s; USB-C charging remains active while powered off.
 
 ---
 

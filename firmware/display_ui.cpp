@@ -70,10 +70,20 @@ void DisplayUi::setBrightness(uint8_t percent) {
 
 void DisplayUi::displayOff() {
     setBrightness(0);
-    if (s_gfx) s_gfx->displayOff();
+    if (s_gfx) {
+        s_gfx->displayOff();
+    }
+    if (s_bus) {
+        s_bus->sendCommand(0x10); // ST7789 SLPIN (Sleep In) for minimum LCD booster current
+    }
+    delay(5);
 }
 
 void DisplayUi::displayOn() {
+    if (s_bus) {
+        s_bus->sendCommand(0x11); // ST7789 SLPOUT (Sleep Out)
+        delay(120);
+    }
     if (s_gfx) s_gfx->displayOn();
     setBrightness(LCD_BRIGHTNESS_ACTIVE);
 }

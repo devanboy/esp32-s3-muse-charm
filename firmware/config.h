@@ -6,7 +6,7 @@
 // (Personal RELAY_BASE_URL / RELAY_HOST / WIFI_SSID_KEYWORD are set in secrets.h)
 // ============================================================================
 
-#define MUSE_FW_VERSION             "2.1.0"
+#define MUSE_FW_VERSION             "2.2.0"
 #define MUSE_DEVICE_ID              "muse-pin-01"
 
 // Relay HTTPS Base URL (Tailscale Funnel -> Home PC 127.0.0.1:8788)
@@ -53,9 +53,9 @@
 #define SLEEP_PRE_IDLE_MS           1000      // Spec: play idle ~1s before screen off
 
 // Power Management Mode on Auto-Sleep:
-// 0 = ESP32 Deep Sleep (wake by BOOT GPIO0 or Touch INT GPIO13; keeps RAM/RTC, check SD current)
-// 1 = AXP2101 Hardware Power Off (minimum current; wake by pressing PWR button = cold boot)
-#define AUTO_SLEEP_USE_AXP_POWEROFF 0
+// 0 = ESP32 Deep Sleep (leaves AXP2101 DC1=3.3V rail ON -> ~15-30mA standby; <1 day battery!)
+// 1 = AXP2101 Hardware Power Off (cuts ALL 3.3V rails -> ~20uA standby; weeks of battery! Wake via PWR button)
+#define AUTO_SLEEP_USE_AXP_POWEROFF 1
 
 // Display Brightness (0..100)
 #define LCD_BRIGHTNESS_ACTIVE       90

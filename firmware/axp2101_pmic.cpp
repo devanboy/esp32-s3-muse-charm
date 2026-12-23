@@ -180,11 +180,37 @@ bool Axp2101Pmic::isDischarging() {
 }
 
 void Axp2101Pmic::powerOff() {
-    if (!_present) return;
-    Serial.println("[PMIC] Executing AXP2101 shutdown...");
+    if (!_present) {
+        begin();
+    }
+    Serial.println("[PMIC] Executing AXP2101 full hardware power-off (~20uA standby; press PWR to wake)...");
     Serial.flush();
     delay(30);
-    s_pmu.shutdown();
+
+    if (_present) {
+        // Ensure short press (128ms) on PWR button reliably wakes the Pin from hardware power-off
+        s_pmu.setPowerKeyPressOnTime(XPOWERS_POWERON_128MS);
+        s_pmu.clearIrqStatus();
+        s_pmu.shutdown();
+    } else {
+        // Raw I2C fallback: switch to Page 0 (0xFF=0x00), then set bit 0 of REG 0x10 (COMMON_CONFIG)
+        Wire.beginTransmission(I2C_ADDR_AXP2101);
+        Wire.write(0xFF);
+        Wire.write(0x00);
+        Wire.endTransmission(true);
+        delay(5);
+
+        uint8_t r10 = 0;
+        Wire.beginTransmission(I2C_ADDR_AXP2101);
+        Wire.write(0x10);
+        if (Wire.endTransmission(false) == 0 && Wire.requestFrom((uint8_t)I2C_ADDR_AXP2101, (uint8_t)1, (uint8_t)true) == 1) {
+            r10 = Wire.read();
+        }
+        Wire.beginTransmission(I2C_ADDR_AXP2101);
+        Wire.write(0x10);
+        Wire.write((uint8_t)(r10 | 0x01));
+        Wire.endTransmission(true);
+    }
     delay(500);
 }
 

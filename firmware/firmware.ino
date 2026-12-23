@@ -354,14 +354,35 @@ static void enterDeepSleepNow(bool useAxpShutdown) {
     displayUi.displayOff();
     wifiMgr.stop();
     pmic.setMicRailEnabled(false);
-    // Hold CST816D touch controller in reset during sleep to save power (no touch wake)
+
+    // Put QMI8658 IMU (0x6B) into power-down mode (CTRL7 = 0x00)
+    Wire.beginTransmission(I2C_ADDR_QMI8658);
+    Wire.write(0x08);
+    Wire.write(0x00);
+    Wire.endTransmission(true);
+
+    // Drive LCD backlight, speaker PA, and touch reset LOW
+    ledcDetach(PIN_LCD_BL);
+    pinMode(PIN_LCD_BL, OUTPUT);
+    digitalWrite(PIN_LCD_BL, LOW);
+    pinMode(PIN_AUDIO_PA_CTRL, OUTPUT);
+    digitalWrite(PIN_AUDIO_PA_CTRL, LOW);
+    pinMode(PIN_TP_RST, OUTPUT);
     digitalWrite(PIN_TP_RST, LOW);
     delay(30);
 
-    if (useAxpShutdown && pmic.isPresent()) {
+    if (useAxpShutdown) {
+        // True AXP2101 hardware power-off: cuts ALL 3.3V rails (DC1/ALDO/BLDO/DLDO -> 0V, ~20uA standby!)
+        // Battery charging still works over USB; press PWR button (~128ms) to wake cleanly.
         pmic.powerOff();
-        // If USB VBUS is attached, AXP2101 may stay powered; fall through to deep sleep
+        // If power stays up for any reason, fall through to hardened ESP32 Deep Sleep
     }
+
+    // Fallback ESP32 Deep Sleep: latch peripheral-off GPIOs so they don't float during deep sleep
+    gpio_hold_en((gpio_num_t)PIN_LCD_BL);
+    gpio_hold_en((gpio_num_t)PIN_AUDIO_PA_CTRL);
+    gpio_hold_en((gpio_num_t)PIN_TP_RST);
+    gpio_deep_sleep_hold_en();
 
     // Configure RTC GPIO wake source: BOOT button (GPIO0) only.
     // Touch wake is disabled for lower standby power; PWR button wakes via AXP2101 power-on.
@@ -565,6 +586,12 @@ static void recoverI2cBus() {
 
 void setup() {
     s_bootMs = millis();
+    // Release any GPIO holds from fallback deep sleep before re-initializing peripherals
+    gpio_deep_sleep_hold_dis();
+    gpio_hold_dis((gpio_num_t)PIN_LCD_BL);
+    gpio_hold_dis((gpio_num_t)PIN_AUDIO_PA_CTRL);
+    gpio_hold_dis((gpio_num_t)PIN_TP_RST);
+
     Serial.begin(115200);
     // Do NOT block waiting for USB Serial so battery boot is instant!
     delay(40);
